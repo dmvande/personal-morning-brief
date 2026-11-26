@@ -17,7 +17,9 @@ const { chromium } = require('playwright');
   await set('lp', 'traditional');
   await set('lessonsToUse', which);
   const day = date ? parseInt(date.split('-')[2], 10) : new Date().getDate();
-  const r = await p.evaluate((day) => {
+  const [yy, mm, dd] = (date || new Date().toISOString().slice(0, 10)).split('-').map(Number);
+  const serial = Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);   // counts up one per day, never resets
+  const r = await p.evaluate(([day, serial]) => {
     const vis = e => e && e.offsetParent !== null;
     const links = [...document.querySelectorAll('a[href*="biblegateway"]')].filter(vis)
       .map(a => ({ id: a.closest('li')?.id || '', reference: a.textContent.trim(), url: a.href }));
@@ -38,8 +40,19 @@ const { chromium } = require('playwright');
       document.body.appendChild(c); const t = c.innerText; c.remove();
       return tidy(t);
     };
-    // Opening verse: always option 1 (Philippians 1:2).
-    const opening = optText('meditate-1');
+    // Rotate through the options the site lists for this date (seasonal ones included).
+    const rotate = (sectionId) => {
+      const g = document.querySelector('#' + sectionId + ' [data-function=option-selector]');
+      const opts = [...g.children].filter(c => !c.classList.contains('hidden-for-date'));
+      const i = serial % opts.length;
+      opts.forEach((c, j) => c.classList.toggle('hidden', j !== i));
+      return { id: opts[i].id, number: i + 1, of: opts.length };
+    };
+    // Opening verse: rotates daily.
+    const openingPick = rotate('opening');
+    const opening = optText(openingPick.id);
+    // Canticle: rotates daily.
+    const canticlePick = rotate('canticle');
     // Invitatory: versicles, then Venite (Ps 95:1-7) on even dates, Jubilate (Ps 100) on odd dates.
     const invPsalmId = day % 2 === 0 ? 'venite' : 'jubliate';
     const invHead = (document.querySelector('#' + invPsalmId + ' h3') || {}).innerText || '';
@@ -56,16 +69,16 @@ const { chromium } = require('playwright');
       date: document.getElementById('date').innerText.trim(), links,
       lords_prayer: m ? m[1].trim() : '',
       liturgy: {
-        opening, confession: sectionText('confession'), invitatory,
+        opening, opening_pick: openingPick, confession: sectionText('confession'), invitatory,
         creed: sectionText('creed'), lords_prayer: sectionText('lords-prayer'),
         suffrages: sectionText('suffrages'), collect: sectionText('collect'),
         peace_grace: sectionText('peace-grace'),
         mission: optText(missionId) + '\n\nAmen.', mission_number: missionId.slice(-1),
-        canticle: sectionText('canticle'),      // the site's default canticle for the day
+        canticle: sectionText('canticle'), canticle_pick: canticlePick,
         petitions: sectionText('petitions'),
       },
     };
-  }, day);
+  }, [day, serial]);
   r.page = 'https://dailyofficeforall.com/morning-prayer.html';
   console.log(JSON.stringify(r, null, 1));
   await b.close();

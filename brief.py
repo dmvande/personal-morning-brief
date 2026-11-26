@@ -288,7 +288,11 @@ def render(c):
                  f"{esc(p['daily_office']['ot_nt_from'])} Prayer · readings in the NIV</div>")
     if o.get("note"):
         parts.append(f"<p><i>{esc(o['note'])}</i></p>")
-    sec("Opening Verse", L.get("opening"))
+    def pick(k):
+        x = L.get(k) or {}
+        return f"Option {x['number']} of {x['of']} (rotates daily)" if x.get("of") else ""
+
+    sec("Opening Verse", L.get("opening"), pick("opening_pick"))
     sec("Confession of Sin", L.get("confession"))
     if inv:
         sec("Invitatory", inv.get("versicles"))
@@ -297,7 +301,7 @@ def render(c):
         parts.append("<h3 class='sec'>The Lessons</h3>")
     for r in o.get("readings", []):
         parts.append(render_reading(r))
-    sec("Canticle", L.get("canticle"))
+    sec("Canticle", L.get("canticle"), pick("canticle_pick"))
     sec("The Apostles' Creed", L.get("creed"))
     sec("The Lord's Prayer", L.get("lords_prayer") or o.get("lords_prayer"))
     sec("The Suffrages", L.get("suffrages"))
