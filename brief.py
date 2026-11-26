@@ -69,7 +69,7 @@ def _get_json(url, tries=6):
     import time
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "personal-morning-brief"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.load(r)
         except Exception as e:  # rate limits (429) and timeouts are common
