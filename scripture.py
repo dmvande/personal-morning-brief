@@ -85,7 +85,7 @@ def text_of(n):
 def fetch(reference, version):
     url = ("https://www.biblegateway.com/passage/?" +
            urllib.parse.urlencode({"search": reference, "version": version}))
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(url)
     t = Tree()
     t.feed(urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace"))
     blocks = []
